@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{collection}/{document} {
+      function owner() { return request.auth != null && request.auth.uid == uid; }
+      function supported() {
+        return collection in ['profile', 'routines', 'sessions', 'exercisePreferences', 'nutrition', 'goals', 'settings', 'metadata'];
+      }
+      allow read, delete: if owner() && supported();
+      allow create, update: if owner() && supported()
+        && request.resource.data.keys().hasOnly(['payload'])
+        && request.resource.data.payload is string
+        && request.resource.data.payload.size() < 750000;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
